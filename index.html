@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مشكاة - إدارة وتنظيم الحلقات القرآنية</title>
+    <meta name="mishkat-build" content="mishkat-complete-stable-v2" />
+    <link rel="manifest" href="/manifest.json" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        /* المتغيرات العامة للثيمات والخط */
+        :root {
+            --primary-color: #156b3d;
+            --primary-dark: #0e4a2a;
+            --accent-color: #eab308;
+            --accent-soft: #fef9c3;
+            --accent-border: #d49e2a;
+            --maroon-color: #8e1616;
+            --bg-page: #f7f4e9;
+            --font-scale: 1;
+        }
+
+        html {
+            font-size: calc(16px * var(--font-scale));
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-page);
+            color: #1f2937;
+            font-size: 1rem;
+            overflow-x: hidden;
+            padding-bottom: 104px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* خط المصحف العثماني */
+        .quran-font {
+            font-family: 'Amiri Quran', 'Amiri', serif;
+            line-height: 2.35;
+        }
+
+        /* أنماط الثيمات الثلاثة */
+        .theme-emerald {
+            --primary-color: #156b3d;
+            --primary-dark: #0e4a2a;
+            --accent-color: #eab308;
+            --accent-soft: #fef9c3;
+            --accent-border: #d49e2a;
+            --bg-page: #f7f4e9;
+        }
+
+        .theme-maroon {
+            --primary-color: #8e1616;
+            --primary-dark: #5e0d0d;
+            --accent-color: #f59e0b;
+            --accent-soft: #fef3c7;
+            --accent-border: #d97706;
+            --bg-page: #faf4ef;
+        }
+
+        .theme-night {
+            --primary-color: #1e3a5f;
+            --primary-dark: #112238;
+            --accent-color: #facc15;
+            --accent-soft: #fef9c3;
+            --accent-border: #eab308;
+            --bg-page: #eef2f7;
+        }
+
+        .gold-card {
+            border-color: var(--accent-border) !important;
+            box-shadow: 0 6px 20px -6px rgba(212, 158, 42, 0.24);
+        }
+
+        .gold-pill {
+            background: linear-gradient(135deg, #facc15, var(--accent-border));
+            color: #1c1917;
+            border: 1px solid rgba(180, 125, 18, 0.45);
+        }
+
+        .role-switcher {
+            background: linear-gradient(180deg, #fffdf5 0%, #fef9e6 100%);
+            border: 1.5px solid var(--accent-border);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -4px rgba(180, 125, 18, 0.25);
+        }
+
+        .role-chip-active {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-color));
+            color: #fef08a !important;
+            border-color: var(--accent-border) !important;
+            box-shadow: 0 4px 12px -2px rgba(21, 107, 61, 0.35), 0 0 0 1.5px var(--accent-color);
+        }
+
+        /* تمييز كلمات المصحف عند تسجيل الأخطاء */
+        .mistake-word {
+            border-radius: 6px;
+            padding: 0 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .mistake-hifz { background-color: #fee2e2; color: #991b1b; border-bottom: 2px solid #dc2626; }
+        .mistake-nisyan { background-color: #fef3c7; color: #92400e; border-bottom: 2px solid #d97706; }
+        .mistake-taqdim_takhir { background-color: #e0e7ff; color: #3730a3; border-bottom: 2px solid #4f46e5; }
+        .mistake-tashkil { background-color: #dcfce7; color: #166534; border-bottom: 2px solid #16a34a; }
+
+        .theme-icon {
+            color: var(--primary-color);
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+        .nav-active .theme-icon {
+            color: var(--accent-color);
+            transform: scale(1.06);
+        }
+
+        @keyframes smoothFadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page-enter {
+            animation: smoothFadeIn 0.16s ease-out;
+        }
+        button, a, select, input, textarea {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="theme-emerald min-h-screen">
+    <!-- الحاوية الرئيسية للتطبيق -->
+    <div id="app" class="min-h-screen flex flex-col"></div>
+
+    <!-- صندوق الإشعارات العائم -->
+    <div id="toastBox" role="status" aria-live="polite" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-2xl bg-gray-900 text-white text-xs font-extrabold shadow-xl max-w-[90vw] text-center"></div>
+
+    <!-- نافذة الإعدادات -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden z-50 items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200 my-auto space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-extrabold text-gray-800">الإعدادات العامة</h3>
+                <button type="button" onclick="MishkatApp.closeSettings()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-700">✕</button>
+            </div>
+
+            <!-- حجم الخط -->
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-2">حجم الخط</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-font-scale="0.9" onclick="MishkatApp.setFontScale(0.9)" class="font-scale-btn py-2 px-3 rounded-xl border text-xs font-bold hover:bg-gray-50 transition">صغير</button>
+                    <button type="button" data-font-scale="1" onclick="MishkatApp.setFontScale(1)" class="font-scale-btn py-2 px-3 rounded-xl border text-xs font-bold hover:bg-gray-50 transition">متوسط</button>
+                    <button type="button" data-font-scale="1.15" onclick="MishkatApp.setFontScale(1.15)" class="font-scale-btn py-2 px-3 rounded-xl border text-xs font-bold hover:bg-gray-50 transition">كبير</button>
+                </div>
+            </div>
+
+            <!-- لون الثيم -->
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-2">لون الثيم</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="MishkatApp.setTheme('theme-emerald')" class="py-2.5 px-3 rounded-xl border-2 border-emerald-700 bg-emerald-50 text-emerald-900 font-bold text-xs">زمردي</button>
+                    <button type="button" onclick="MishkatApp.setTheme('theme-maroon')" class="py-2.5 px-3 rounded-xl border-2 border-red-900 bg-red-50 text-red-900 font-bold text-xs">عنابي</button>
+                    <button type="button" onclick="MishkatApp.setTheme('theme-night')" class="py-2.5 px-3 rounded-xl border-2 border-blue-900 bg-blue-50 text-blue-900 font-bold text-xs">ليلي</button>
+                </div>
+            </div>
+
+            <!-- إدارة واختيار المساجد -->
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="text-sm font-extrabold text-emerald-950">المساجد وتسميتها</label>
+                    <span id="activeMosqueBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full gold-pill truncate max-w-[150px]"></span>
+                </div>
+
+                <div>
+                    <label for="mosque1NameInput" class="block text-xs font-bold text-gray-700 mb-1">تسمية المسجد الحالي</label>
+                    <input type="text" id="mosque1NameInput" placeholder="أدخل اسم المسجد..." oninput="MishkatApp.renameActiveMosque(this.value)" class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <input type="text" id="newMosqueNameInput" placeholder="اسم مسجد جديد..." class="flex-1 px-3 py-2 rounded-xl border bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                    <button type="button" onclick="MishkatApp.addExtraMosque()" class="px-3 py-2 rounded-xl bg-emerald-800 text-white text-xs font-extrabold hover:bg-emerald-900 shrink-0">+ إضافة مسجد</button>
+                </div>
+            </div>
+
+            <!-- سلم الأخطاء (خاص بطور الشيخ والمشرف) -->
+            <div id="mistakeScaleSettingsBox" class="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3 hidden">
+                <div class="flex items-center justify-between">
+                    <label class="text-sm font-extrabold text-amber-950">سلم الأخطاء (مقدار الخصم)</label>
+                    <button type="button" onclick="MishkatApp.resetMistakePenalties()" class="text-[11px] font-bold text-amber-800 hover:underline">استعادة الافتراضي</button>
+                </div>
+                <p class="text-[11px] text-gray-600 font-semibold">حدد كم علامة تُنقص من أصل 100 لكل نوع خطأ في التسميع:</p>
+                <div id="mistakeScaleInputs" class="grid grid-cols-1 gap-2"></div>
+            </div>
+
+            <!-- رقم التواصل والدعم الفني -->
+            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300">
+                <div class="text-xs font-bold text-amber-800 mb-1">رقم التواصل والدعم الفني</div>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="supportPhoneText" class="text-lg font-extrabold tracking-wider text-gray-900" dir="ltr">0986230993</span>
+                    <button type="button" onclick="MishkatApp.copyPhone()" class="px-3 py-1.5 rounded-xl gold-pill text-xs font-extrabold hover:brightness-95 transition">نسخ الرقم</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة طالب -->
+    <div id="addStudentModal" class="fixed inset-0 bg-black/50 hidden z-50 items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-extrabold text-gray-800">إضافة طالب جديد</h3>
+                <button type="button" onclick="MishkatApp.closeModal('addStudentModal')" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <form onsubmit="MishkatApp.handleAddStudent(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">اسم الطالب الثلاثي</label>
+                    <input type="text" id="studentName" required placeholder="مثال: أحمد محمود العلي" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">الحلقة</label>
+                        <select id="studentCircle" class="w-full px-4 py-2.5 rounded-xl border bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">العمر / الصف الدراسي</label>
+                        <input type="text" id="studentLevel" placeholder="مثال: 12 سنة - الصف السادس" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">رقم ولي الأمر</label>
+                        <input type="text" id="parentPhone" placeholder="09xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">مقدار الحفظ الحالي</label>
+                        <input type="text" id="studentHifz" placeholder="مثال: 3 أجزاء" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">صورة الطالب (اختياري)</label>
+                    <input type="file" id="studentPhotoInput" accept="image/*" onchange="MishkatApp.previewStudentPhoto(this)" class="w-full text-sm text-gray-600 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100" />
+                    <div id="studentPhotoPreviewWrap" class="mt-2.5 hidden items-center gap-3 p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                        <img id="studentPhotoPreviewImg" src="" alt="معاينة صورة الطالب" class="w-14 h-14 rounded-2xl object-cover border border-emerald-300 bg-white shrink-0" />
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-extrabold text-emerald-950">معاينة صورة الطالب</div>
+                            <div id="studentPhotoFileName" class="text-[11px] text-gray-600 truncate"></div>
+                        </div>
+                        <button type="button" onclick="MishkatApp.clearStudentPhotoInput()" class="px-2.5 py-1 rounded-xl bg-white border text-xs font-bold text-red-700 hover:bg-red-50">إزالة</button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl text-white font-extrabold shadow-lg transition" style="background-color: var(--primary-color)">حفظ بيانات الطالب</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل وتعديل الطالب -->
+    <div id="studentDetailsModal" class="fixed inset-0 bg-black/50 hidden z-50 items-center justify-center p-4 overflow-y-auto">
+        <div id="studentDetailsContent" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 space-y-4"></div>
+    </div>
+
+    <!-- نافذة إضافة حلقة -->
+    <div id="addCircleModal" class="fixed inset-0 bg-black/50 hidden z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-extrabold text-gray-800">إضافة حلقة جديدة</h3>
+                <button type="button" onclick="MishkatApp.closeModal('addCircleModal')" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <form onsubmit="MishkatApp.handleAddCircle(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">اسم الحلقة</label>
+                    <input type="text" id="circleName" required placeholder="مثال: حلقة الفرقان" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">اسم المحفظ / المشرف</label>
+                    <input type="text" id="circleTeacher" required placeholder="مثال: أ. خالد الحسن" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">الموعد</label>
+                    <input type="text" id="circleTime" placeholder="مثال: بعد العصر يومياً" class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl text-white font-extrabold shadow-lg transition" style="background-color: var(--primary-color)">إنشاء الحلقة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة مشاركة رابط التحديث -->
+    <div id="shareModal" class="fixed inset-0 bg-black/50 hidden z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-extrabold text-gray-800">رابط تحديث البيانات</h3>
+                <button type="button" onclick="MishkatApp.closeModal('shareModal')" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div id="shareRecipientPickerBox" class="space-y-1.5">
+                <label class="block text-xs font-extrabold text-gray-700">إرسال الرابط إلى</label>
+                <div id="shareRecipientButtons" class="grid grid-cols-2 gap-2"></div>
+            </div>
+            <div id="shareStudentPickerBox" class="space-y-2 hidden">
+                <label class="block text-xs font-extrabold text-gray-700">نطاق عرض الطلاب (لولي الأمر)</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="shareScopeSingleBtn" onclick="MishkatApp.setShareParentScope('single')" class="py-2 px-3 rounded-xl border text-xs font-extrabold transition">طالب محدد</button>
+                    <button type="button" id="shareScopeAllBtn" onclick="MishkatApp.setShareParentScope('all')" class="py-2 px-3 rounded-xl border text-xs font-extrabold transition">كل الطلاب</button>
+                </div>
+                <div id="shareSingleStudentWrap" class="space-y-1 pt-1">
+                    <label class="block text-[11px] font-bold text-gray-600">اختر الطالب</label>
+                    <select id="shareStudentSelect" onchange="MishkatApp.onShareStudentChange(this.value)" class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                </div>
+            </div>
+
+            <p class="text-sm text-gray-600">أرسل هذا الرابط للجهة المختارة؛ وعند فتحه سيتم تحديث البيانات لديه تلقائياً:</p>
+            <textarea id="shareLinkBox" rows="3" readonly onclick="MishkatApp.copyShareLink()" class="w-full p-3 rounded-xl border bg-gray-50 text-xs text-gray-700 select-all cursor-pointer"></textarea>
+            <button type="button" onclick="MishkatApp.copyShareLink()" class="w-full py-2.5 rounded-xl text-white font-bold" style="background-color: var(--primary-color)">نسخ الرابط</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mishkat_quran_app_v1';
+
+        const MISTAKE_TYPES = {
+            hifz: { label: 'خطأ حفظ', penalty: 5, css: 'mistake-hifz' },
+            nisyan: { label: 'نسيان', penalty: 4, css: 'mistake-nisyan' },
+            taqdim_takhir: { label: 'تقديم وتأخير', penalty: 3, css: 'mistake-taqdim_takhir' },
+            tashkil: { label: 'خطأ تشكيل', penalty: 2, css: 'mistake-tashkil' }
+        };
+
+        const MishkatApp = {
+            state: {
+                role: 'supervisor',
+                parentLocked: false,
+                tab: 'home',
+                activeMosqueId: 'mosque_1',
+                selectedParentStudentId: null,
+                selectedReciteStudentId: null,
+                selectedReportStudentId: null,
+                selectedMistakeType: 'hifz',
+                reciteMistakes: {},
+                settings: {
+                    fontScale: 1,
+                    theme: 'theme-emerald',
+                    defaultLevel: '',
+                    mistakePenalties: {
+                        hifz: 5,
+                        nisyan: 4,
+                        taqdim_takhir: 3,
+                        tashkil: 2
+                    }
+                },
+                quran: {
+                    page: 1,
+                    ayahs: [],
+                    surahName: 'الفاتحة - البقرة',
+                    loading: false,
+                    error: ''
+                },
+                mosques: [
+                    { id: 'mosque_1', name: '' }
+                ],
+                mosquesData: {
+                    mosque_1: { circles: [], students: [], announcements: [] }
+                },
+                roleData: {
+                    parent: {
+                        mosques: [{ id: 'mosque_1', name: '' }],
+                        mosquesData: { mosque_1: { circles: [], students: [], announcements: [] } }
+                    },
+                    sheikh: {
+                        mosques: [{ id: 'mosque_1', name: '' }],
+                        mosquesData: { mosque_1: { circles: [], students: [], announcements: [] } }
+                    },
+                    supervisor: {
+                        mosques: [{ id: 'mosque_1', name: '' }],
+                        mosquesData: { mosque_1: { circles: [], students: [], announcements: [] } }
+                    }
+                },
+                data: {
+                    circles: [],
+                    students: [],
+                    announcements: []
+                }
+            },
+
+            _initialized: false,
+            _quranPageCache: {},
+            _pendingPhotoDataUrl: '',
+            _pendingAnnouncementPhotoDataUrl: '',
+            _editingPhotoDataUrl: '',
+
+            // تهيئة التطبيق مرة واحدة بأمان مع معالجة أي أخطاء غير متوقعة
+            init() {
+                if (this._initialized) return;
+                this._initialized = true;
+                try {
+                    this.loadFromStorage();
+                    this.ensureRoleDataStructure();
+                    this.ensureMosquesStructure();
+                    this.syncActiveMosqueToStateData();
+                    this.checkUrlSync();
+                    this.bindGlobalSmoothEvents();
+                    this.applySettings();
+                    this.render();
+                    this.loadQuranPage(this.state.quran.page || 1);
+                } catch (err) {
+                    console.error('خطأ أثناء تهيئة التطبيق:', err);
+                    const appEl = document.getElementById('app');
+                    if (appEl) {
+                        appEl.innerHTML = `
+                            <div class="max-w-lg mx-auto mt-10 p-6 rounded-3xl bg-white border border-red-200 text-center space-y-3">
+                                <div class="text-lg font-extrabold text-red-800">حدث خطأ أثناء تحميل الواجهة</div>
+                                <p class="text-xs text-gray-600">${this.escapeHtml(err && err.message ? err.message : 'خطأ غير متوقع')}</p>
+                                <div class="flex items-center justify-center gap-2 pt-2">
+                                    <button type="button" onclick="localStorage.removeItem('${STORAGE_KEY}'); location.reload();" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">إعادة ضبط وتشغيل</button>
+                                    <button type="button" onclick="location.reload()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold">إعادة التشغيل</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            },
+
+            showToast(msg) {
+                const box = document.getElementById('toastBox');
+                if (!box) return;
+                box.textContent = String(msg || '');
+                box.classList.remove('hidden');
+                clearTimeout(this._toastTimer);
+                this._toastTimer = setTimeout(() => {
+                    box.classList.add('hidden');
+                }, 2400);
+            },
+
+            escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            },
+
+            readFileAsDataUrl(file) {
+                return new Promise((resolve) => {
+                    if (!file) return resolve('');
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                    reader.onerror = () => resolve('');
+                    reader.readAsDataURL(file);
+                });
+            },
+
+            copyPhone() {
+                const phoneEl = document.getElementById('supportPhoneText');
+                const phone = phoneEl ? phoneEl.textContent.trim() : '0986230993';
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(phone).then(() => this.showToast('تم نسخ الرقم')).catch(() => {
+                        this.fallbackCopyText(phone);
+                        this.showToast('تم نسخ الرقم');
+                    });
+                } else {
+                    this.fallbackCopyText(phone);
+                    this.showToast('تم نسخ الرقم');
+                }
+            },
+
+            fallbackCopyText(text) {
+                const tmp = document.createElement('textarea');
+                tmp.value = text;
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                document.body.removeChild(tmp);
+            },
+
+            openModal(modalId) {
+                if (modalId === 'addStudentModal') {
+                    this.clearStudentPhotoInput();
+                    const select = document.getElementById('studentCircle');
+                    if (select) {
+                        const circles = this.state.data.circles || [];
+                        select.innerHTML = circles.length
+                            ? circles.map(c => `<option value="${this.escapeHtml(c.name)}">${this.escapeHtml(c.name)}</option>`).join('')
+                            : `<option value="الحلقة العامة">الحلقة العامة</option>`;
+                    }
+                    const levelInput = document.getElementById('studentLevel');
+                    if (levelInput && !levelInput.value && this.state.settings?.defaultLevel) {
+                        levelInput.value = this.state.settings.defaultLevel;
+                    }
+                }
+                const el = document.getElementById(modalId);
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            },
+
+            closeModal(modalId) {
+                const el = document.getElementById(modalId);
+                if (!el) return;
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            },
+
+            setTab(tabName) {
+                const isParent = this.state.role === 'parent' || this.state.parentLocked;
+                const allowedTabs = isParent
+                    ? ['home', 'announcements']
+                    : ['home', 'attendance', 'recite', 'reports', 'announcements'];
+                this.state.tab = allowedTabs.includes(tabName) ? tabName : 'home';
+                this.render();
+                try {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                } catch (_) {
+                    window.scrollTo(0, 0);
+                }
+            },
+
+            setRole(roleName) {
+                const allowedRoles = ['parent', 'sheikh', 'supervisor'];
+                if (!allowedRoles.includes(roleName)) return;
+                if (this.state.parentLocked && roleName !== 'parent') return;
+                this.syncStateDataToActiveMosque();
+                this.saveCurrentWorkspaceToRoleStore();
+                this.state.role = roleName;
+                this.loadWorkspaceFromRoleStore(roleName);
+                this.syncActiveMosqueToStateData();
+                this.state.selectedReciteStudentId = this.state.data.students[0]?.id || null;
+                this.state.selectedReportStudentId = this.state.data.students[0]?.id || null;
+                this.state.selectedParentStudentId = this.state.data.students[0]?.id || null;
+                if (roleName === 'parent' && !['home', 'announcements'].includes(this.state.tab)) {
+                    this.state.tab = 'home';
+                }
+                this.saveToStorage();
+                this.render();
+                const labels = {
+                    parent: 'طور ولي الأمر',
+                    sheikh: 'طور الشيخ',
+                    supervisor: 'طور المشرف'
+                };
+                this.showToast(`تم التبديل إلى ${labels[roleName]}`);
+            },
+
+            sanitizeMosquesList(list, roleKey = '') {
+                const arr = Array.isArray(list) ? list : [];
+                const filtered = arr
+                    .filter(m => m && typeof m === 'object' && m.id)
+                    .filter(m => {
+                        if (roleKey === 'sheikh' && String(m.name || '').trim() === 'المسجد الثاني') return false;
+                        return true;
+                    })
+                    .map(m => ({
+                        id: String(m.id),
+                        name: (roleKey === 'sheikh' && String(m.name || '').trim() === 'المسجد الثاني') ? '' : String(m.name || '')
+                    }));
+                if (!filtered.length) {
+                    return [{ id: 'mosque_1', name: '' }];
+                }
+                return filtered;
+            },
+
+            sanitizeMosquesDataMap(mapObj, mosquesList, roleKey = '') {
+                const cleanMap = {};
+                const src = (mapObj && typeof mapObj === 'object') ? mapObj : {};
+                (mosquesList || []).forEach(m => {
+                    const entry = src[m.id] || {};
+                    cleanMap[m.id] = {
+                        circles: Array.isArray(entry.circles) ? entry.circles : [],
+                        students: Array.isArray(entry.students) ? entry.students : [],
+                        announcements: Array.isArray(entry.announcements) ? entry.announcements : []
+                    };
+                });
+                Object.keys(src).forEach(k => {
+                    if (!cleanMap[k] && !(roleKey === 'sheikh' && k === 'mosque_2')) {
+                        const entry = src[k] || {};
+                        cleanMap[k] = {
+                            circles: Array.isArray(entry.circles) ? entry.circles : [],
+                            students: Array.isArray(entry.students) ? entry.students : [],
+                            announcements: Array.isArray(entry.announcements) ? entry.announcements : []
+                        };
+                    }
+                });
+                return cleanMap;
+            },
+
+            ensureRoleDataStructure() {
+                if (!this.state.roleData || typeof this.state.roleData !== 'object') {
+                    this.state.roleData = {};
+                }
+                ['parent', 'sheikh', 'supervisor'].forEach(r => {
+                    if (!this.state.roleData[r] || typeof this.state.roleData[r] !== 'object') {
+                        this.state.roleData[r] = {
+                            mosques: [{ id: 'mosque_1', name: '' }],
+                            mosquesData: { mosque_1: { circles: [], students: [], announcements: [] } }
+                        };
+                    } else {
+                        this.state.roleData[r].mosques = this.sanitizeMosquesList(this.state.roleData[r].mosques, r);
+                        this.state.roleData[r].mosquesData = this.sanitizeMosquesDataMap(this.state.roleData[r].mosquesData, this.state.roleData[r].mosques, r);
+                    }
+                });
+            },
+
+            saveCurrentWorkspaceToRoleStore() {
+                this.ensureRoleDataStructure();
+                const bucketKey = ['parent', 'sheikh', 'supervisor'].includes(this.state.role)
+                    ? this.state.role
+                    : (this._lastStaffRole || 'supervisor');
+                const cleanMosques = this.sanitizeMosquesList(this.state.mosques || [], bucketKey);
+                const cleanMosquesData = this.sanitizeMosquesDataMap(this.state.mosquesData || {}, cleanMosques, bucketKey);
+                this.state.roleData[bucketKey] = {
+                    mosques: JSON.parse(JSON.stringify(cleanMosques)),
+                    mosquesData: JSON.parse(JSON.stringify(cleanMosquesData))
+                };
+            },
+
+            loadWorkspaceFromRoleStore(roleName) {
+                this.ensureRoleDataStructure();
+                if (['parent', 'sheikh', 'supervisor'].includes(roleName)) {
+                    if (roleName === 'sheikh' || roleName === 'supervisor') {
+                        this._lastStaffRole = roleName;
+                    }
+                    const stored = this.state.roleData[roleName];
+                    const cleanMosques = this.sanitizeMosquesList(stored.mosques, roleName);
+                    const cleanMosquesData = this.sanitizeMosquesDataMap(stored.mosquesData, cleanMosques, roleName);
+                    this.state.mosques = JSON.parse(JSON.stringify(cleanMosques));
+                    this.state.mosquesData = JSON.parse(JSON.stringify(cleanMosquesData));
+                    if (!this.state.mosques.some(m => m.id === this.state.activeMosqueId)) {
+                        this.state.activeMosqueId = this.state.mosques[0].id;
+                    }
+                }
+            },
+
+            loadFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') return;
+
+                    if (['parent', 'sheikh', 'supervisor'].includes(parsed.role)) {
+                        this.state.role = parsed.role;
+                    }
+                    if (typeof parsed.parentLocked === 'boolean') {
+                        this.state.parentLocked = parsed.parentLocked;
+                    }
+                    if (typeof parsed.activeMosqueId === 'string' && parsed.activeMosqueId) {
+                        this.state.activeMosqueId = parsed.activeMosqueId;
+                    }
+                    if (parsed.selectedParentStudentId) this.state.selectedParentStudentId = parsed.selectedParentStudentId;
+                    if (parsed.selectedReciteStudentId) this.state.selectedReciteStudentId = parsed.selectedReciteStudentId;
+                    if (parsed.selectedReportStudentId) this.state.selectedReportStudentId = parsed.selectedReportStudentId;
+
+                    if (parsed.settings && typeof parsed.settings === 'object') {
+                        const savedPenalties = parsed.settings.mistakePenalties || {};
+                        const migratedTaqdimTakhir = savedPenalties.taqdim_takhir ?? savedPenalties.taqdim ?? savedPenalties.takhir ?? 3;
+                        this.state.settings = {
+                            ...this.state.settings,
+                            ...parsed.settings,
+                            mistakePenalties: {
+                                hifz: savedPenalties.hifz ?? this.state.settings.mistakePenalties.hifz,
+                                nisyan: savedPenalties.nisyan ?? this.state.settings.mistakePenalties.nisyan,
+                                taqdim_takhir: migratedTaqdimTakhir,
+                                tashkil: savedPenalties.tashkil ?? this.state.settings.mistakePenalties.tashkil
+                            }
+                        };
+                    }
+                    if (Array.isArray(parsed.mosques) && parsed.mosques.length) this.state.mosques = parsed.mosques;
+                    if (parsed.mosquesData && typeof parsed.mosquesData === 'object') this.state.mosquesData = parsed.mosquesData;
+                    if (parsed.roleData && typeof parsed.roleData === 'object') this.state.roleData = parsed.roleData;
+                    if (parsed.data && typeof parsed.data === 'object') this.state.data = parsed.data;
+
+                    this.ensureRoleDataStructure();
+                    if (['parent', 'sheikh', 'supervisor'].includes(this.state.role)) {
+                        if (this.state.role === 'sheikh' || this.state.role === 'supervisor') {
+                            this._lastStaffRole = this.state.role;
+                        }
+                        const bucket = this.state.roleData[this.state.role];
+                        const hasBucketItems = Object.values(bucket.mosquesData || {}).some(m =>
+                            (m.circles && m.circles.length) || (m.students && m.students.length) || (m.announcements && m.announcements.length)
+                        );
+                        const hasTopItems = Object.values(this.state.mosquesData || {}).some(m =>
+                            (m.circles && m.circles.length) || (m.students && m.students.length) || (m.announcements && m.announcements.length)
+                        );
+                        if (!hasBucketItems && hasTopItems && this.state.role !== 'parent') {
+                            bucket.mosques = this.sanitizeMosquesList(this.state.mosques, this.state.role);
+                            bucket.mosquesData = this.sanitizeMosquesDataMap(this.state.mosquesData, bucket.mosques, this.state.role);
+                        }
+                        this.state.mosques = JSON.parse(JSON.stringify(bucket.mosques));
+                        this.state.mosquesData = JSON.parse(JSON.stringify(bucket.mosquesData));
+                    }
+                } catch (e) {
+                    console.warn('تعذر قراءة التخزين المحلي:', e);
+                }
+            },
+
+            saveToStorage() {
+                try {
+                    this.syncStateDataToActiveMosque();
+                    this.saveCurrentWorkspaceToRoleStore();
+                    const payload = {
+                        role: this.state.role,
+                        parentLocked: this.state.parentLocked,
+                        activeMosqueId: this.state.activeMosqueId,
+                        selectedParentStudentId: this.state.selectedParentStudentId,
+                        selectedReciteStudentId: this.state.selectedReciteStudentId,
+                        selectedReportStudentId: this.state.selectedReportStudentId,
+                        settings: this.state.settings,
+                        mosques: this.state.mosques,
+                        mosquesData: this.state.mosquesData,
+                        roleData: this.state.roleData,
+                        data: this.state.data
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                } catch (e) {
+                    console.warn('تعذر حفظ البيانات محلياً:', e);
+                }
+            },
+
+            ensureMosquesStructure() {
+                this.state.mosques = this.sanitizeMosquesList(this.state.mosques, this.state.role);
+                this.state.mosquesData = this.sanitizeMosquesDataMap(this.state.mosquesData, this.state.mosques, this.state.role);
+                if (!this.state.mosques.some(m => m.id === this.state.activeMosqueId)) {
+                    this.state.activeMosqueId = this.state.mosques[0].id;
+                }
+            },
+
+            syncActiveMosqueToStateData() {
+                this.ensureMosquesStructure();
+                const current = this.state.mosquesData[this.state.activeMosqueId];
+                this.state.data = {
+                    circles: current.circles,
+                    students: current.students,
+                    announcements: current.announcements
+                };
+            },
+
+            syncStateDataToActiveMosque() {
+                this.ensureMosquesStructure();
+                this.state.mosquesData[this.state.activeMosqueId] = {
+                    circles: Array.isArray(this.state.data.circles) ? this.state.data.circles : [],
+                    students: Array.isArray(this.state.data.students) ? this.state.data.students : [],
+                    announcements: Array.isArray(this.state.data.announcements) ? this.state.data.announcements : []
+                };
+            },
+
+            switchMosque(mosqueId) {
+                if (!mosqueId || !this.state.mosques.some(m => m.id === mosqueId)) return;
+                this.syncStateDataToActiveMosque();
+                this.state.activeMosqueId = mosqueId;
+                this.syncActiveMosqueToStateData();
+                this.state.selectedReciteStudentId = this.state.data.students[0]?.id || null;
+                this.state.selectedReportStudentId = this.state.data.students[0]?.id || null;
+                this.saveToStorage();
+                this.render();
+                const mosque = this.state.mosques.find(m => m.id === mosqueId);
+                if (mosque) this.showToast(`تم الانتقال إلى ${mosque.name || 'المسجد'}`);
+            },
+
+            checkUrlSync() {
+                try {
+                    const hash = window.location.hash || '';
+                    const search = window.location.search || '';
+                    let encodedPart = '';
+
+                    if (hash.startsWith('#sync=')) {
+                        encodedPart = hash.slice(6);
+                    } else if (search) {
+                        const params = new URLSearchParams(search);
+                        encodedPart = params.get('sync') || params.get('mishkat_sync') || '';
+                    }
+
+                    if (!encodedPart) return;
+                    const b64 = decodeURIComponent(encodedPart);
+                    const binStr = atob(b64);
+                    const bytes = new Uint8Array(binStr.length);
+                    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                    const jsonStr = new TextDecoder().decode(bytes);
+                    const payload = JSON.parse(jsonStr);
+                    if (!payload || typeof payload !== 'object') return;
+
+                    if (payload.targetRole && ['parent', 'sheikh', 'supervisor'].includes(payload.targetRole)) {
+                        this.state.role = payload.targetRole;
+                        this.state.parentLocked = payload.targetRole === 'parent';
+                    }
+                    if (payload.activeMosqueId) this.state.activeMosqueId = payload.activeMosqueId;
+                    if (Array.isArray(payload.mosques) && payload.mosques.length) this.state.mosques = payload.mosques;
+                    if (payload.mosquesData && typeof payload.mosquesData === 'object') {
+                        this.state.mosquesData = payload.mosquesData;
+                        this.syncActiveMosqueToStateData();
+                    } else if (payload.data && typeof payload.data === 'object') {
+                        this.state.data = payload.data;
+                        this.syncActiveMosqueToStateData();
+                    }
+                    if (payload.parentScope === 'single' && payload.studentId) {
+                        this.state.selectedParentStudentId = payload.studentId;
+                        this.state.data.students = (this.state.data.students || []).filter(s => s.id === payload.studentId);
+                    }
+                    this.ensureMosquesStructure();
+                    this.syncActiveMosqueToStateData();
+                    this.saveCurrentWorkspaceToRoleStore();
+                    this.saveToStorage();
+                    this.showToast('تمت مزامنة البيانات بنجاح');
+                } catch (e) {
+                    console.warn('تعذر قراءة رابط المزامنة:', e);
+                }
+            },
+
+            handleIncomingAppUrl(urlString) {
+                try {
+                    if (!urlString || typeof urlString !== 'string') return;
+                    const hashIndex = urlString.indexOf('#sync=');
+                    const queryMatch = urlString.match(/[?&](?:sync|mishkat_sync)=([^&#]+)/);
+                    let encoded = '';
+                    if (hashIndex !== -1) {
+                        encoded = urlString.slice(hashIndex + 6).split('&')[0];
+                    } else if (queryMatch && queryMatch[1]) {
+                        encoded = queryMatch[1];
+                    }
+                    if (!encoded) return;
+                    window.location.hash = `sync=${encoded}`;
+                    this.checkUrlSync();
+                    this.render();
+                } catch (e) {
+                    console.warn('تعذر معالجة رابط التطبيق:', e);
+                }
+            },
+
+            bindGlobalSmoothEvents() {
+                if (this._boundEvents) return;
+                this._boundEvents = true;
+                if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+                    try {
+                        window.Capacitor.Plugins.App.addListener('appUrlOpen', (event) => {
+                            if (event && event.url) this.handleIncomingAppUrl(event.url);
+                        });
+                    } catch (_) {}
+                }
+                document.addEventListener('click', (e) => {
+                    const navBtn = e.target && e.target.closest ? e.target.closest('[data-nav-tab]') : null;
+                    if (navBtn) {
+                        const tabId = navBtn.getAttribute('data-nav-tab');
+                        if (tabId) this.setTab(tabId);
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        ['settingsModal', 'addStudentModal', 'studentDetailsModal', 'addCircleModal', 'shareModal'].forEach(id => this.closeModal(id));
+                    }
+                });
+                ['settingsModal', 'addStudentModal', 'studentDetailsModal', 'addCircleModal', 'shareModal'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.addEventListener('click', (e) => {
+                            if (e.target === el) this.closeModal(id);
+                        });
+                    }
+                });
+            },
+
+            renderStudentAvatar(student, sizeClass = 'w-11 h-11') {
+                const initial = this.escapeHtml((student?.name || 'ط').trim().charAt(0) || 'ط');
+                if (student && student.photo) {
+                    return `<img src="${this.escapeHtml(student.photo)}" alt="${this.escapeHtml(student.name || 'صورة الطالب')}" class="${sizeClass} rounded-2xl object-cover border border-emerald-200 bg-white shrink-0" />`;
+                }
+                return `<div class="${sizeClass} rounded-2xl bg-emerald-100 text-emerald-900 border border-emerald-200 flex items-center justify-center font-extrabold text-sm shrink-0">${initial}</div>`;
+            },
+
+            previewAnnouncementPhoto(input) {
+                const file = input?.files?.[0];
+                const wrap = document.getElementById('announcementPhotoPreviewWrap');
+                const img = document.getElementById('announcementPhotoPreviewImg');
+                const label = document.getElementById('announcementPhotoFileName');
+                if (!file) {
+                    this.clearAnnouncementPhotoInput();
+                    return;
+                }
+                this.readFileAsDataUrl(file).then(dataUrl => {
+                    this._pendingAnnouncementPhotoDataUrl = dataUrl;
+                    if (img && dataUrl) img.src = dataUrl;
+                    if (label) label.textContent = file.name;
+                    if (wrap) {
+                        wrap.classList.remove('hidden');
+                        wrap.classList.add('block');
+                    }
+                });
+            },
+
+            clearAnnouncementPhotoInput() {
+                this._pendingAnnouncementPhotoDataUrl = '';
+                const input = document.getElementById('announcementPhotoInput');
+                if (input) input.value = '';
+                const wrap = document.getElementById('announcementPhotoPreviewWrap');
+                const img = document.getElementById('announcementPhotoPreviewImg');
+                if (img) img.src = '';
+                if (wrap) {
+                    wrap.classList.add('hidden');
+                    wrap.classList.remove('block');
+                }
+            },
+
+            previewStudentPhoto(input) {
+                const file = input?.files?.[0];
+                const wrap = document.getElementById('studentPhotoPreviewWrap');
+                const img = document.getElementById('studentPhotoPreviewImg');
+                const label = document.getElementById('studentPhotoFileName');
+                if (!file) {
+                    this.clearStudentPhotoInput();
+                    return;
+                }
+                this.readFileAsDataUrl(file).then(dataUrl => {
+                    this._pendingPhotoDataUrl = dataUrl;
+                    if (img && dataUrl) img.src = dataUrl;
+                    if (label) label.textContent = file.name;
+                    if (wrap) {
+                        wrap.classList.remove('hidden');
+                        wrap.classList.add('flex');
+                    }
+                });
+            },
+
+            clearStudentPhotoInput() {
+                this._pendingPhotoDataUrl = '';
+                const input = document.getElementById('studentPhotoInput');
+                if (input) input.value = '';
+                const wrap = document.getElementById('studentPhotoPreviewWrap');
+                const img = document.getElementById('studentPhotoPreviewImg');
+                if (img) img.src = '';
+                if (wrap) {
+                    wrap.classList.add('hidden');
+                    wrap.classList.remove('flex');
+                }
+            },
+
+            openStudentDetails(studentId) {
+                const student = (this.state.data.students || []).find(s => s.id === studentId);
+                const container = document.getElementById('studentDetailsContent');
+                if (!student || !container) return;
+
+                this._editingPhotoDataUrl = student.photo || '';
+                const canDeleteStudent = this.state.role === 'sheikh';
+                const canEditStudent = this.state.role === 'sheikh' || this.state.role === 'supervisor';
+                const circles = this.state.data.circles || [];
+
+                container.innerHTML = `
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="editStudentPhotoPreview" src="${this.escapeHtml(student.photo || '')}" alt="" class="w-14 h-14 rounded-2xl object-cover border border-emerald-200 bg-emerald-50 shrink-0 ${student.photo ? '' : 'hidden'}" />
+                            <div id="editStudentPhotoFallback" class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-900 border border-emerald-200 flex items-center justify-center font-extrabold text-lg shrink-0 ${student.photo ? 'hidden' : ''}">${this.escapeHtml((student.name || 'ط').trim().charAt(0) || 'ط')}</div>
+                            <div class="min-w-0">
+                                <h3 class="text-lg font-extrabold text-gray-900 truncate">${this.escapeHtml(student.name)}</h3>
+                                <p class="text-xs text-gray-500">ملف الطالب الكامل</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="MishkatApp.closeModal('studentDetailsModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 text-xs bg-gray-50 p-3.5 rounded-2xl border">
+                        <div><span class="text-gray-500 font-bold">الحلقة:</span> <span class="font-extrabold text-gray-900">${this.escapeHtml(student.circle || 'غير محدد')}</span></div>
+                        <div><span class="text-gray-500 font-bold">العمر / الصف:</span> <span class="font-extrabold text-gray-900">${this.escapeHtml(student.level || 'غير محدد')}</span></div>
+                        <div><span class="text-gray-500 font-bold">مقدار الحفظ:</span> <span class="font-extrabold text-gray-900">${this.escapeHtml(student.hifz || 'غير محدد')}</span></div>
+                        <div><span class="text-gray-500 font-bold">رقم ولي الأمر:</span> <span class="font-extrabold text-gray-900" dir="ltr">${this.escapeHtml(student.parentPhone || 'غير محدد')}</span></div>
+                        <div class="col-span-2 flex items-center justify-between pt-1 border-t">
+                            <span class="text-gray-500 font-bold">آخر تقييم:</span>
+                            <span class="font-extrabold text-emerald-800">${student.lastScore !== null && student.lastScore !== undefined ? `${student.lastScore} / 100 (${this.escapeHtml(student.lastGrade || '')})` : 'لم يُسجّل تقييم بعد'}</span>
+                        </div>
+                    </div>
+
+                    ${canEditStudent ? `
+                        <form onsubmit="MishkatApp.saveStudentEdits(event, '${student.id}')" class="space-y-3 pt-1">
+                            <div class="text-xs font-extrabold text-emerald-950">تعديل بيانات الطالب</div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">اسم الطالب</label>
+                                <input type="text" id="editStudentName" required value="${this.escapeHtml(student.name)}" class="w-full px-3.5 py-2 rounded-xl border text-xs font-bold" />
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">الحلقة</label>
+                                    <select id="editStudentCircle" class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-bold">
+                                        <option value="">غير محدد</option>
+                                        ${circles.map(c => `<option value="${this.escapeHtml(c.name)}" ${student.circle === c.name ? 'selected' : ''}>${this.escapeHtml(c.name)}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">العمر / الصف الدراسي</label>
+                                    <input type="text" id="editStudentLevel" value="${this.escapeHtml(student.level || '')}" class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم ولي الأمر</label>
+                                    <input type="text" id="editStudentPhone" value="${this.escapeHtml(student.parentPhone || '')}" class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">مقدار الحفظ الحالي</label>
+                                    <input type="text" id="editStudentHifz" value="${this.escapeHtml(student.hifz || '')}" class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">تغيير صورة الطالب</label>
+                                <input type="file" id="editStudentPhotoInput" accept="image/*" onchange="MishkatApp.previewEditStudentPhoto(this)" class="w-full text-xs text-gray-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:font-bold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100" />
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 pt-2">
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl text-white text-xs font-extrabold shadow" style="background-color: var(--primary-color)">حفظ التعديلات</button>
+                                ${canDeleteStudent ? `<button type="button" onclick="MishkatApp.deleteStudent('${student.id}', true)" class="py-2.5 px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-extrabold hover:bg-red-100">حذف الطالب</button>` : ''}
+                            </div>
+                        </form>
+                    ` : ''}
+                `;
+                this.openModal('studentDetailsModal');
+            },
+
+            async previewEditStudentPhoto(input) {
+                const file = input?.files?.[0];
+                if (!file) return;
+                const dataUrl = await this.readFileAsDataUrl(file);
+                if (!dataUrl) return;
+                this._editingPhotoDataUrl = dataUrl;
+                const img = document.getElementById('editStudentPhotoPreview');
+                const fallback = document.getElementById('editStudentPhotoFallback');
+                if (img) {
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                }
+                if (fallback) fallback.classList.add('hidden');
+            },
+
+            saveStudentEdits(e, studentId) {
+                e.preventDefault();
+                const student = (this.state.data.students || []).find(s => s.id === studentId);
+                if (!student) return;
+                const name = (document.getElementById('editStudentName')?.value || '').trim();
+                if (!name) return;
+
+                student.name = name;
+                student.circle = (document.getElementById('editStudentCircle')?.value || '').trim();
+                student.level = (document.getElementById('editStudentLevel')?.value || '').trim();
+                student.parentPhone = (document.getElementById('editStudentPhone')?.value || '').trim();
+                student.hifz = (document.getElementById('editStudentHifz')?.value || '').trim();
+                student.photo = this._editingPhotoDataUrl || '';
+
+                this.saveToStorage();
+                this.closeModal('studentDetailsModal');
+                this.render();
+                this.showToast(`تم تحديث بيانات ${student.name}`);
+            },
+
+            deleteStudent(studentId, fromModal = false) {
+                if (this.state.role !== 'sheikh') {
+                    this.showToast('حذف الطلاب متاح للشيخ فقط');
+                    return;
+                }
+                const before = this.state.data.students || [];
+                const target = before.find(s => s.id === studentId);
+                if (!target) return;
+                this.state.data.students = before.filter(s => s.id !== studentId);
+                if (this.state.selectedReciteStudentId === studentId) this.state.selectedReciteStudentId = this.state.data.students[0]?.id || null;
+                if (this.state.selectedReportStudentId === studentId) this.state.selectedReportStudentId = this.state.data.students[0]?.id || null;
+                if (this.state.selectedParentStudentId === studentId) this.state.selectedParentStudentId = this.state.data.students[0]?.id || null;
+                this.saveToStorage();
+                if (fromModal) this.closeModal('studentDetailsModal');
+                this.render();
+                this.showToast(`تم حذف الطالب ${target.name}`);
+            },
+
+            deleteCircle(circleId) {
+                if (this.state.role !== 'sheikh' && this.state.role !== 'supervisor') {
+                    this.showToast('حذف الحلقات متاح للشيخ والمشرف');
+                    return;
+                }
+                const before = this.state.data.circles || [];
+                const target = before.find(c => c.id === circleId);
+                if (!target) return;
+                this.state.data.circles = before.filter(c => c.id !== circleId);
+                this.saveToStorage();
+                this.render();
+                this.showToast(`تم حذف ${target.name}`);
+            },
+
+            applySettings() {
+                const scale = Number(this.state.settings?.fontScale) || 1;
+                document.documentElement.style.setProperty('--font-scale', String(scale));
+                document.querySelectorAll('.font-scale-btn').forEach(btn => {
+                    const btnScale = Number(btn.getAttribute('data-font-scale'));
+                    const active = Math.abs(btnScale - scale) < 0.01;
+                    btn.classList.toggle('bg-emerald-800', active);
+                    btn.classList.toggle('text-white', active);
+                    btn.classList.toggle('border-emerald-800', active);
+                });
+
+                const theme = this.state.settings?.theme || 'theme-emerald';
+                document.body.classList.remove('theme-emerald', 'theme-maroon', 'theme-night');
+                document.body.classList.add(theme);
+            },
+
+            setFontScale(scale) {
+                this.state.settings.fontScale = Number(scale) || 1;
+                this.applySettings();
+                this.saveToStorage();
+                this.showToast('تم تحديث حجم الخط');
+            },
+
+            setTheme(themeName) {
+                if (!['theme-emerald', 'theme-maroon', 'theme-night'].includes(themeName)) return;
+                this.state.settings.theme = themeName;
+                this.applySettings();
+                this.saveToStorage();
+                this.showToast('تم تغيير لون الثيم');
+            },
+
+            openSettings() {
+                this.applySettings();
+                const activeMosque = (this.state.mosques || []).find(m => m.id === this.state.activeMosqueId) || this.state.mosques[0];
+                const badge = document.getElementById('activeMosqueBadge');
+                if (badge && activeMosque) badge.textContent = activeMosque.name || 'المسجد الحالي';
+
+                const m1Input = document.getElementById('mosque1NameInput');
+                if (m1Input && activeMosque) m1Input.value = activeMosque.name || '';
+
+                const scaleBox = document.getElementById('mistakeScaleSettingsBox');
+                const scaleInputs = document.getElementById('mistakeScaleInputs');
+                const canEditScale = this.state.role === 'sheikh' || this.state.role === 'supervisor';
+                if (scaleBox && scaleInputs) {
+                    if (canEditScale) {
+                        scaleBox.classList.remove('hidden');
+                        const penalties = this.getMistakePenalties();
+                        scaleInputs.innerHTML = Object.entries(MISTAKE_TYPES).map(([key, info]) => `
+                            <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border">
+                                <span class="text-xs font-extrabold text-gray-800">${info.label}</span>
+                                <input type="number" min="0" max="100" value="${penalties[key]}" onchange="MishkatApp.updateSingleMistakePenalty('${key}', this.value)" class="w-20 px-2 py-1 rounded-lg border text-center text-xs font-extrabold" />
+                            </div>
+                        `).join('');
+                    } else {
+                        scaleBox.classList.add('hidden');
+                    }
+                }
+                this.openModal('settingsModal');
+            },
+
+            closeSettings() {
+                this.closeModal('settingsModal');
+                this.render();
+            },
+
+            updateSingleMistakePenalty(key, val) {
+                if (!MISTAKE_TYPES[key]) return;
+                const num = Math.max(0, Math.min(100, Number(val) || 0));
+                if (!this.state.settings.mistakePenalties) this.state.settings.mistakePenalties = {};
+                this.state.settings.mistakePenalties[key] = num;
+                this.saveToStorage();
+                this.refreshReciteScoreSummary();
+                this.showToast('تم حفظ مقدار الخصم');
+            },
+
+            resetMistakePenalties() {
+                this.state.settings.mistakePenalties = {
+                    hifz: 5,
+                    nisyan: 4,
+                    taqdim_takhir: 3,
+                    tashkil: 2
+                };
+                this.saveToStorage();
+                if (this.state.role === 'sheikh' || this.state.role === 'supervisor') {
+                    this.openSettings();
+                }
+                this.refreshReciteScoreSummary();
+                this.showToast('تمت استعادة سلم الأخطاء الافتراضي');
+            },
+
+            renameActiveMosque(newName) {
+                const mosque = (this.state.mosques || []).find(m => m.id === this.state.activeMosqueId) || this.state.mosques[0];
+                if (!mosque) return;
+                const cleaned = String(newName || '').trim();
+                mosque.name = (this.state.role === 'sheikh' && cleaned === 'المسجد الثاني') ? '' : cleaned;
+                this.saveToStorage();
+                const badge = document.getElementById('activeMosqueBadge');
+                if (badge) badge.textContent = mosque.name || 'المسجد الحالي';
+            },
+
+            addExtraMosque() {
+                const input = document.getElementById('newMosqueNameInput');
+                const name = input ? input.value.trim() : '';
+                if (!name) {
+                    this.showToast('أدخل اسم المسجد أولاً');
+                    return;
+                }
+                if (this.state.role === 'sheikh' && name === 'المسجد الثاني') {
+                    this.showToast('يرجى إدخال اسم آخر للمسجد');
+                    return;
+                }
+                const id = 'mosque_' + Date.now();
+                this.state.mosques.push({ id, name });
+                this.state.mosquesData[id] = { circles: [], students: [], announcements: [] };
+                this.state.activeMosqueId = id;
+                this.syncActiveMosqueToStateData();
+                if (input) input.value = '';
+                this.saveToStorage();
+                this.render();
+                this.openSettings();
+                this.showToast(`تمت إضافة ${name}`);
+            },
+
+            _shareState: {
+                targetRole: 'parent',
+                parentScope: 'all',
+                studentId: ''
+            },
+
+            setShareTargetRole(targetRole) {
+                const allowed = this.state.role === 'sheikh'
+                    ? ['supervisor', 'parent']
+                    : ['sheikh', 'parent'];
+                const nextRole = allowed.includes(targetRole) ? targetRole : allowed[0];
+                this._shareState.targetRole = nextRole;
+
+                const btnBox = document.getElementById('shareRecipientButtons');
+                if (btnBox) {
+                    const labels = {
+                        sheikh: 'الشيخ',
+                        supervisor: 'المشرف',
+                        parent: 'ولي الأمر'
+                    };
+                    btnBox.innerHTML = allowed.map(roleKey => {
+                        const active = this._shareState.targetRole === roleKey;
+                        return `<button type="button" onclick="MishkatApp.setShareTargetRole('${roleKey}')" class="py-2 px-3 rounded-xl border text-xs font-extrabold transition ${active ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-gray-700'}">${labels[roleKey]}</button>`;
+                    }).join('');
+                }
+
+                const pickerBox = document.getElementById('shareStudentPickerBox');
+                const selectEl = document.getElementById('shareStudentSelect');
+                const students = this.state.data.students || [];
+                if (!this._shareState.studentId && students[0]) {
+                    this._shareState.studentId = students[0].id;
+                }
+                if (pickerBox) {
+                    if (this._shareState.targetRole === 'parent') {
+                        pickerBox.classList.remove('hidden');
+                        if (selectEl) {
+                            selectEl.innerHTML = students.length
+                                ? students.map(s => `<option value="${s.id}" ${s.id === this._shareState.studentId ? 'selected' : ''}>${this.escapeHtml(s.name)}</option>`).join('')
+                                : `<option value="">لا يوجد طلاب</option>`;
+                        }
+                        this.setShareParentScope(this._shareState.parentScope, false);
+                    } else {
+                        pickerBox.classList.add('hidden');
+                    }
+                }
+                this.rebuildShareLink();
+            },
+
+            openShareModal(defaultTarget) {
+                const isSheikh = this.state.role === 'sheikh';
+                const allowed = isSheikh ? ['supervisor', 'parent'] : ['sheikh', 'parent'];
+                const fallbackRole = allowed.includes(defaultTarget) ? defaultTarget : allowed[0];
+                this._shareState.targetRole = fallbackRole;
+                this._shareState.parentScope = 'all';
+                const students = this.state.data.students || [];
+                this._shareState.studentId = students[0]?.id || '';
+
+                this.setShareTargetRole(fallbackRole);
+                this.openModal('shareModal');
+            },
+
+            setShareParentScope(scope, shouldRebuild = true) {
+                this._shareState.parentScope = scope === 'single' ? 'single' : 'all';
+                const singleBtn = document.getElementById('shareScopeSingleBtn');
+                const allBtn = document.getElementById('shareScopeAllBtn');
+                const singleWrap = document.getElementById('shareSingleStudentWrap');
+                if (singleBtn && allBtn) {
+                    const isSingle = this._shareState.parentScope === 'single';
+                    singleBtn.className = `py-2 px-3 rounded-xl border text-xs font-extrabold transition ${isSingle ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-gray-700'}`;
+                    allBtn.className = `py-2 px-3 rounded-xl border text-xs font-extrabold transition ${!isSingle ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-gray-700'}`;
+                }
+                if (singleWrap) {
+                    singleWrap.classList.toggle('hidden', this._shareState.parentScope !== 'single');
+                }
+                if (shouldRebuild) this.rebuildShareLink();
+            },
+
+            onShareStudentChange(studentId) {
+                this._shareState.studentId = studentId;
+                this.rebuildShareLink();
+            },
+
+            rebuildShareLink() {
+                this.syncStateDataToActiveMosque();
+                const box = document.getElementById('shareLinkBox');
+                if (!box) return;
+                try {
+                    const compactStudents = (this.state.data.students || []).map(s => ({
+                        id: s.id,
+                        name: s.name,
+                        circle: s.circle || '',
+                        level: s.level || '',
+                        parentPhone: s.parentPhone || '',
+                        hifz: s.hifz || '',
+                        points: Number(s.points) || 0,
+                        lastScore: s.lastScore ?? null,
+                        lastGrade: s.lastGrade || '',
+                        attendance: Array.isArray(s.attendance) ? s.attendance.slice(-30) : [],
+                        recitations: Array.isArray(s.recitations) ? s.recitations.slice(-15) : []
+                    }));
+                    const compactAnnouncements = (this.state.data.announcements || []).slice(0, 15).map(a => ({
+                        id: a.id,
+                        title: a.title,
+                        body: a.body,
+                        date: a.date || ''
+                    }));
+                    const payload = {
+                        v: 2,
+                        targetRole: this._shareState.targetRole,
+                        activeMosqueId: this.state.activeMosqueId,
+                        mosques: this.state.mosques,
+                        data: {
+                            circles: this.state.data.circles || [],
+                            students: compactStudents,
+                            announcements: compactAnnouncements
+                        },
+                        parentScope: this._shareState.parentScope,
+                        studentId: this._shareState.studentId
+                    };
+                    const jsonStr = JSON.stringify(payload);
+                    const utf8Bytes = new TextEncoder().encode(jsonStr);
+                    let binStr = '';
+                    for (let i = 0; i < utf8Bytes.length; i++) binStr += String.fromCharCode(utf8Bytes[i]);
+                    const encoded = encodeURIComponent(btoa(binStr));
+                    const currentHref = window.location.href || '';
+                    const baseUrl = currentHref.split('#')[0].split('?')[0] || 'index.html';
+                    const isAppEnv = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+                        || window.location.protocol === 'capacitor:'
+                        || window.location.protocol === 'mishkat:';
+                    const appDeepLink = `mishkat://sync?sync=${encoded}`;
+                    const webFallbackLink = `${baseUrl}?mishkat_sync=${encoded}#sync=${encoded}`;
+                    box.value = isAppEnv ? `${appDeepLink}\n${webFallbackLink}` : `${webFallbackLink}\n${appDeepLink}`;
+                } catch (e) {
+                    box.value = (window.location.href || '').split('#')[0] || 'index.html';
+                }
+            },
+
+            copyShareLink() {
+                const box = document.getElementById('shareLinkBox');
+                if (!box) return;
+                box.select();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(box.value).then(() => {
+                        this.showToast('تم نسخ رابط التحديث');
+                    }).catch(() => {
+                        this.fallbackCopyText(box.value);
+                        this.showToast('تم نسخ رابط التحديث');
+                    });
+                } else {
+                    this.fallbackCopyText(box.value);
+                    this.showToast('تم نسخ رابط التحديث');
+                }
+            },
+
+            markAttendance(studentId, status) {
+                const student = (this.state.data.students || []).find(s => s.id === studentId);
+                if (!student) return;
+                const today = new Date().toISOString().slice(0, 10);
+                if (!Array.isArray(student.attendance)) student.attendance = [];
+                const idx = student.attendance.findIndex(a => a.date === today);
+                if (idx >= 0) student.attendance[idx].status = status;
+                else student.attendance.push({ date: today, status });
+                this.saveToStorage();
+                this.render();
+                this.showToast(`تم تسجيل ${student.name}: ${status}`);
+            },
+
+            selectMistakeType(typeKey) {
+                if (!MISTAKE_TYPES[typeKey]) return;
+                this.state.selectedMistakeType = typeKey;
+                document.querySelectorAll('[data-mistake-type-btn]').forEach(btn => {
+                    const k = btn.getAttribute('data-mistake-type-btn');
+                    const info = MISTAKE_TYPES[k];
+                    const active = k === typeKey;
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    if (info) {
+                        info.css.split(' ').forEach(cls => btn.classList.toggle(cls, active));
+                    }
+                    btn.classList.toggle('ring-2', active);
+                    btn.classList.toggle('ring-offset-1', active);
+                    btn.classList.toggle('ring-gray-900', active);
+                });
+            },
+
+            toggleWordMistake(key) {
+                const currentRaw = this.state.reciteMistakes[key];
+                const current = (currentRaw === 'taqdim' || currentRaw === 'takhir') ? 'taqdim_takhir' : currentRaw;
+                const selectedType = this.state.selectedMistakeType || 'hifz';
+                const nextType = current === selectedType ? null : selectedType;
+                if (nextType) this.state.reciteMistakes[key] = nextType;
+                else delete this.state.reciteMistakes[key];
+
+                const el = document.querySelector(`[data-mistake-key="${key}"]`);
+                if (el) {
+                    Object.values(MISTAKE_TYPES).forEach(info => {
+                        info.css.split(' ').forEach(cls => el.classList.remove(cls));
+                    });
+                    el.classList.remove('mistake-taqdim', 'mistake-takhir');
+                    if (nextType && MISTAKE_TYPES[nextType]) {
+                        MISTAKE_TYPES[nextType].css.split(' ').forEach(cls => el.classList.add(cls));
+                    }
+                }
+                this.refreshReciteScoreSummary();
+            },
+
+            clearReciteMistakes() {
+                this.state.reciteMistakes = {};
+                if (this.state.tab === 'recite') this.render();
+                this.showToast('تم مسح أخطاء التسميع');
+            },
+
+            calculateCurrentReciteScore() {
+                const penalties = this.getMistakePenalties();
+                const mistakes = this.state.reciteMistakes || {};
+                let totalPenalty = 0;
+                Object.values(mistakes).forEach((rawTypeKey) => {
+                    const typeKey = (rawTypeKey === 'taqdim' || rawTypeKey === 'takhir') ? 'taqdim_takhir' : rawTypeKey;
+                    totalPenalty += Number(penalties[typeKey] ?? MISTAKE_TYPES[typeKey]?.penalty ?? 0);
+                });
+                return {
+                    score: Math.max(0, 100 - totalPenalty),
+                    count: Object.keys(mistakes).length
+                };
+            },
+
+            getGradeLabel(score) {
+                if (score >= 90) return 'ممتاز';
+                if (score >= 80) return 'جيد جداً';
+                if (score >= 65) return 'جيد';
+                return 'يحتاج متابعة';
+            },
+
+            saveRecitationSession() {
+                const students = this.state.data.students || [];
+                const student = students.find(s => s.id === this.state.selectedReciteStudentId) || students[0] || null;
+                if (!student) {
+                    this.showToast('أضف طالباً أولاً لحفظ التسميع');
+                    return;
+                }
+                const { score, count } = this.calculateCurrentReciteScore();
+                const grade = this.getGradeLabel(score);
+                const today = new Date().toISOString().slice(0, 10);
+                if (!Array.isArray(student.recitations)) student.recitations = [];
+                student.recitations.unshift({
+                    id: 'rec_' + Date.now(),
+                    date: today,
+                    page: this.state.quran.page || 1,
+                    surahName: this.state.quran.surahName || '',
+                    mistakesCount: count,
+                    score,
+                    grade
+                });
+                student.lastScore = score;
+                student.lastGrade = grade;
+                student.points = (Number(student.points) || 0) + (score >= 80 ? 10 : 5);
+                this.state.reciteMistakes = {};
+                this.saveToStorage();
+                this.render();
+                this.showToast(`تم حفظ تسميع ${student.name} (${score}/100)`);
+            },
+
+            async loadQuranPage(pageNum) {
+                const page = Math.max(1, Math.min(604, Number(pageNum) || 1));
+                this.state.quran.page = page;
+                if (this._quranPageCache && this._quranPageCache[page]) {
+                    const cached = this._quranPageCache[page];
+                    this.state.quran.ayahs = cached.ayahs;
+                    this.state.quran.surahName = cached.surahName;
+                    this.state.quran.loading = false;
+                    this.state.quran.error = '';
+                    if (this.state.tab === 'recite') this.render();
+                    return;
+                }
+
+                this.state.quran.loading = true;
+                this.state.quran.error = '';
+                if (this.state.tab === 'recite') this.render();
+
+                try {
+                    const res = await fetch(`https://api.alquran.cloud/v1/page/${page}/quran-uthmani`);
+                    if (!res.ok) throw new Error('تعذر الاتصال بخادم المصحف');
+                    const data = await res.json();
+                    const ayahs = (data && data.data && Array.isArray(data.data.ayahs)) ? data.data.ayahs : [];
+                    const firstSurah = ayahs[0]?.surah?.name || `صفحة ${page}`;
+                    const lastSurah = ayahs[ayahs.length - 1]?.surah?.name || firstSurah;
+                    const surahName = firstSurah === lastSurah ? firstSurah : `${firstSurah} - ${lastSurah}`;
+
+                    this.state.quran.ayahs = ayahs;
+                    this.state.quran.surahName = surahName;
+                    this.state.quran.loading = false;
+                    this._quranPageCache[page] = { ayahs, surahName };
+                } catch (err) {
+                    this.state.quran.loading = false;
+                    this.state.quran.error = 'تعذر تحميل صفحة المصحف، تأكد من الاتصال بالإنترنت.';
+                }
+                if (this.state.tab === 'recite') this.render();
+            },
+
+            async handleAddStudent(e) {
+                e.preventDefault();
+                const name = (document.getElementById('studentName')?.value || '').trim();
+                if (!name) return;
+                const circle = (document.getElementById('studentCircle')?.value || '').trim();
+                const level = (document.getElementById('studentLevel')?.value || '').trim();
+                const parentPhone = (document.getElementById('parentPhone')?.value || '').trim();
+                const hifz = (document.getElementById('studentHifz')?.value || '').trim();
+                const photoFile = document.getElementById('studentPhotoInput')?.files?.[0];
+                const photo = this._pendingPhotoDataUrl || (photoFile ? await this.readFileAsDataUrl(photoFile) : '');
+
+                const student = {
+                    id: 'st_' + Date.now(),
+                    name,
+                    circle,
+                    level,
+                    parentPhone,
+                    hifz,
+                    photo,
+                    points: 0,
+                    lastScore: null,
+                    lastGrade: '',
+                    attendance: [],
+                    recitations: []
+                };
+
+                if (!Array.isArray(this.state.data.students)) this.state.data.students = [];
+                this.state.data.students.push(student);
+                if (!this.state.selectedReciteStudentId) this.state.selectedReciteStudentId = student.id;
+                if (!this.state.selectedReportStudentId) this.state.selectedReportStudentId = student.id;
+                if (!this.state.selectedParentStudentId) this.state.selectedParentStudentId = student.id;
+
+                this.saveToStorage();
+                this.clearStudentPhotoInput();
+                e.target.reset();
+                this.closeModal('addStudentModal');
+                this.render();
+                this.showToast(`تمت إضافة الطالب ${name}`);
+            },
+
+            handleAddCircle(e) {
+                e.preventDefault();
+                if (this.state.role !== 'sheikh') {
+                    this.showToast('إضافة الحلقات متاحة للشيخ فقط');
+                    return;
+                }
+                const name = (document.getElementById('circleName')?.value || '').trim();
+                if (!name) return;
+                const teacher = (document.getElementById('circleTeacher')?.value || '').trim();
+                const time = (document.getElementById('circleTime')?.value || '').trim();
+                if (!Array.isArray(this.state.data.circles)) this.state.data.circles = [];
+                this.state.data.circles.push({
+                    id: 'cr_' + Date.now(),
+                    name,
+                    teacher,
+                    time
+                });
+                this.saveToStorage();
+                e.target.reset();
+                this.closeModal('addCircleModal');
+                this.render();
+                this.showToast(`تم إنشاء ${name}`);
+            },
+
+            getMistakePenalties() {
+                const defaults = {
+                    hifz: 5,
+                    nisyan: 4,
+                    taqdim_takhir: 3,
+                    tashkil: 2
+                };
+                const saved = this.state?.settings?.mistakePenalties || {};
+                const result = {};
+                Object.keys(defaults).forEach((k) => {
+                    const fallbackVal = k === 'taqdim_takhir' ? (saved.taqdim ?? saved.takhir ?? defaults[k]) : defaults[k];
+                    const n = Number(saved[k] ?? fallbackVal);
+                    result[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : defaults[k];
+                });
+                return result;
+            },
+
+            getLogoSVG(sizeClass = 'w-12 h-16') {
+                return `
+                    <svg viewBox="0 0 220 260" class="${sizeClass} shrink-0 select-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار مشكاة">
+                        <path d="M113 14 C103 14 95 21.5 95 31 C95 40.5 103 48 113 48 C117 48 120.5 46.7 123.5 44.5 C116.5 44.2 111 38.3 111 31 C111 23.7 116.5 17.8 123.5 17.5 C120.5 15.3 117 14 113 14 Z" fill="var(--accent-color)"/>
+                        <path d="M110 47 L104 60 L116 60 Z" fill="var(--accent-color)"/>
+                        <path d="M110 58 C96 74 76 84 56 90 C44 94 37 104 37 117 C37 126 42 133 48 137 C41 143 38 151 39 161 L39 224 C39 229 43 233 48 233 L172 233 C177 233 181 229 181 224 L181 161 C182 151 179 143 172 137 C178 133 183 126 183 117 C183 104 176 94 164 90 C144 84 124 74 110 58 Z" fill="#FBF9F2" stroke="var(--accent-color)" stroke-width="3.2" stroke-linejoin="round"/>
+                        <text x="110" y="128" text-anchor="middle" fill="#8E1616" font-family="'Amiri', 'Cairo', serif" font-weight="700" font-size="34">مشكاة</text>
+                        <path d="M110 149 C95 145 79 144.5 64 147 L64 189 C78 187 94 189 110 195 C126 189 142 187 156 189 L156 147 C141 144.5 125 145 110 149 Z" fill="var(--primary-color)"/>
+                        <path d="M109 151 C95 147.5 81 147 68 149.5 L68 185.5 C81 183.5 95 185 109 190.5 Z" fill="#F4F3EE"/>
+                        <path d="M111 151 C125 147.5 139 147 152 149.5 L152 185.5 C139 183.5 125 185 111 190.5 Z" fill="#F4F3EE"/>
+                    </svg>
+                `;
+            },
+
+            getNavIcon(type, sizeClass = 'w-5 h-5') {
+                const icons = {
+                    home: `<svg viewBox="0 0 24 24" class="${sizeClass} theme-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`,
+                    attendance: `<svg viewBox="0 0 24 24" class="${sizeClass} theme-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>`,
+                    recite: `<svg viewBox="0 0 24 24" class="${sizeClass} theme-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+                    reports: `<svg viewBox="0 0 24 24" class="${sizeClass} theme-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>`,
+                    announcements: `<svg viewBox="0 0 24 24" class="${sizeClass} theme-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`
+                };
+                return icons[type] || icons.home;
+            },
+
+            refreshReciteScoreSummary() {
+                const box = document.getElementById('reciteScoreSummary');
+                if (!box) return;
+                const { score, count } = this.calculateCurrentReciteScore();
+                box.textContent = `الدرجة: ${score} / 100 (${count} أخطاء)`;
+            },
+
+            render() {
+                const appEl = document.getElementById('app');
+                if (!appEl) return;
+
+                this.ensureRoleDataStructure();
+                this.ensureMosquesStructure();
+                this.syncActiveMosqueToStateData();
+
+                const isParent = this.state.role === 'parent' || this.state.parentLocked;
+                const activeMosque = (this.state.mosques || []).find(m => m.id === this.state.activeMosqueId) || this.state.mosques[0];
+                const mosqueTitle = (activeMosque && activeMosque.name) ? activeMosque.name : 'مشكاة';
+                const students = Array.isArray(this.state.data.students) ? this.state.data.students : [];
+                const circles = Array.isArray(this.state.data.circles) ? this.state.data.circles : [];
+                const announcements = Array.isArray(this.state.data.announcements) ? this.state.data.announcements : [];
+
+                const roleLabels = {
+                    parent: 'ولي أمر',
+                    sheikh: 'الشيخ',
+                    supervisor: 'المشرف'
+                };
+
+                const navItems = isParent
+                    ? [
+                        { id: 'home', label: 'الرئيسية', icon: 'home' },
+                        { id: 'announcements', label: 'الإعلانات', icon: 'announcements' }
+                    ]
+                    : [
+                        { id: 'home', label: 'الرئيسية', icon: 'home' },
+                        { id: 'attendance', label: 'الحضور', icon: 'attendance' },
+                        { id: 'recite', label: 'التسميع', icon: 'recite' },
+                        { id: 'reports', label: 'التقارير', icon: 'reports' },
+                        { id: 'announcements', label: 'الإعلانات', icon: 'announcements' }
+                    ];
+
+                if (!navItems.some(item => item.id === this.state.tab)) {
+                    this.state.tab = 'home';
+                }
+
+                let bodyHtml = '';
+
+                if (this.state.tab === 'home') {
+                    const mosqueTabsHtml = (this.state.mosques || []).map(m => {
+                        const isActive = m.id === this.state.activeMosqueId;
+                        const label = this.escapeHtml(m.name || 'المسجد الرئيسي');
+                        return `<button type="button" onclick="MishkatApp.switchMosque('${m.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${isActive ? 'gold-pill shadow-sm' : 'bg-white/95 text-gray-800 border-amber-200 hover:bg-amber-50'}">${label}</button>`;
+                    }).join('');
+
+                    const parentStudents = (this.state.selectedParentStudentId && students.some(s => s.id === this.state.selectedParentStudentId))
+                        ? students.filter(s => s.id === this.state.selectedParentStudentId)
+                        : students;
+                    const displayedStudents = isParent ? parentStudents : students;
+
+                    const presentCount = displayedStudents.filter(s => {
+                        const today = new Date().toISOString().slice(0, 10);
+                        return (s.attendance || []).some(a => a.date === today && a.status === 'حاضر');
+                    }).length;
+
+                    const avgScore = (() => {
+                        const rated = displayedStudents.filter(s => typeof s.lastScore === 'number');
+                        if (!rated.length) return '—';
+                        const sum = rated.reduce((acc, s) => acc + Number(s.lastScore || 0), 0);
+                        return `${Math.round(sum / rated.length)}%`;
+                    })();
+
+                    bodyHtml = `
+                        <section class="space-y-4 page-enter">
+                            <div class="rounded-3xl p-4 sm:p-5 text-white shadow-lg border-2 relative overflow-hidden" style="background: linear-gradient(135deg, var(--primary-dark), var(--primary-color)); border-color: var(--accent-color);">
+                                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div class="space-y-1">
+                                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full gold-pill text-xs font-extrabold">
+                                            <span>${this.escapeHtml(mosqueTitle)}</span>
+                                            <span>•</span>
+                                            <span>${this.escapeHtml(roleLabels[this.state.role] || 'مشكاة')}</span>
+                                        </div>
+                                        <h1 class="text-lg sm:text-2xl font-extrabold pt-1">${isParent ? 'بيانات الطالب' : `أهلاً بك في ${this.escapeHtml(mosqueTitle)}`}</h1>
+                                        <p class="text-xs sm:text-sm text-amber-50/90 font-semibold">${isParent ? 'عرض بيانات الطالب ومستوى الحفظ والتقييم' : 'متابعة الحلقات والطلاب والحضور والتسميع والتقارير'}</p>
+                                    </div>
+                                    ${!isParent ? `
+                                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                            <button type="button" onclick="MishkatApp.openModal('addStudentModal')" class="px-3.5 py-2 rounded-2xl bg-white text-gray-900 border border-amber-200 text-xs font-extrabold shadow hover:bg-amber-50 transition">+ طالب</button>
+                                            ${this.state.role === 'sheikh' ? `<button type="button" onclick="MishkatApp.openModal('addCircleModal')" class="px-3.5 py-2 rounded-2xl gold-pill text-xs font-extrabold shadow hover:brightness-95 transition">+ حلقة</button>` : ''}
+                                            <button type="button" onclick="MishkatApp.openShareModal()" class="px-3.5 py-2 rounded-2xl bg-black/25 text-amber-200 border border-amber-300/60 text-xs font-extrabold hover:bg-black/35 transition">رابط التحديث</button>
+                                        </div>
+                                    ` : ''}
+                                </div>
+
+                                ${(!isParent && (this.state.mosques || []).length > 1) ? `
+                                    <div class="relative z-10 flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-amber-300/30">
+                                        <span class="text-[11px] font-extrabold text-amber-200">المساجد:</span>
+                                        ${mosqueTabsHtml}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            ${!isParent ? `
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                                    <div class="bg-white rounded-2xl p-3.5 border-2 gold-card">
+                                        <div class="text-[11px] font-bold text-amber-800">إجمالي الطلاب</div>
+                                        <div class="text-xl font-extrabold text-gray-900 mt-1">${displayedStudents.length}</div>
+                                    </div>
+                                    <div class="bg-white rounded-2xl p-3.5 border-2 gold-card">
+                                        <div class="text-[11px] font-bold text-amber-800">حاضر اليوم</div>
+                                        <div class="text-xl font-extrabold text-emerald-800 mt-1">${presentCount}</div>
+                                    </div>
+                                    <div class="bg-white rounded-2xl p-3.5 border-2 gold-card">
+                                        <div class="text-[11px] font-bold text-amber-800">الحلقات</div>
+                                        <div class="text-xl font-extrabold text-gray-900 mt-1">${circles.length}</div>
+                                    </div>
+                                    <div class="bg-white rounded-2xl p-3.5 border-2 gold-card">
+                                        <div class="text-[11px] font-bold text-amber-800">متوسط التسميع</div>
+                                        <div class="text-xl font-extrabold text-amber-700 mt-1">${avgScore}</div>
+                                    </div>
+                                </div>
+
+                                ${circles.length ? `
+                                    <div class="bg-white rounded-3xl p-4 border-2 gold-card space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <h2 class="text-sm font-extrabold text-gray-800">الحلقات القرآنية</h2>
+                                            <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full gold-pill">${circles.length}</span>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            ${circles.map(c => `
+                                                <div class="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/70 flex items-center justify-between gap-2">
+                                                    <div class="min-w-0">
+                                                        <div class="text-xs sm:text-sm font-extrabold text-gray-900 truncate">${this.escapeHtml(c.name)}</div>
+                                                        <div class="text-[11px] text-gray-600 font-semibold truncate mt-0.5">${this.escapeHtml(c.teacher || 'محفظ الحلقة')} ${c.time ? '• ' + this.escapeHtml(c.time) : ''}</div>
+                                                    </div>
+                                                    ${(this.state.role === 'sheikh' || this.state.role === 'supervisor') ? `
+                                                        <button type="button" onclick="MishkatApp.deleteCircle('${c.id}')" class="px-2.5 py-1 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold hover:bg-red-100 shrink-0">حذف</button>
+                                                    ` : ''}
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            ` : ''}
+
+                            <div class="bg-white rounded-3xl p-4 border-2 gold-card space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-sm font-extrabold text-gray-800">بيانات الطالب</h2>
+                                    <span class="text-[11px] font-extrabold text-amber-800">${isParent ? 'عرض فقط' : 'اضغط لعرض التفاصيل'}</span>
+                                </div>
+                                ${displayedStudents.length ? `
+                                    <div class="space-y-2.5">
+                                        ${displayedStudents.map(st => {
+                                            const latestAtt = Array.isArray(st.attendance) && st.attendance.length ? st.attendance[st.attendance.length - 1] : null;
+                                            return `
+                                                <div class="p-3 sm:p-3.5 rounded-2xl border bg-gray-50/80 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3">
+                                                    <button type="button" onclick="MishkatApp.openStudentDetails('${st.id}')" class="flex items-center gap-3 text-right flex-1 min-w-0">
+                                                        ${this.renderStudentAvatar(st, 'w-12 h-12')}
+                                                        <div class="min-w-0 space-y-0.5">
+                                                            <div class="text-xs sm:text-sm font-extrabold text-gray-900 truncate">${this.escapeHtml(st.name)}</div>
+                                                            <div class="text-[11px] text-gray-600 font-semibold truncate">
+                                                                ${this.escapeHtml(st.circle || 'بدون حلقة')}
+                                                                ${st.level ? ' • ' + this.escapeHtml(st.level) : ''}
+                                                                • الحفظ: ${this.escapeHtml(st.hifz || 'غير محدد')}
+                                                            </div>
+                                                            <div class="text-[11px] text-emerald-900 font-bold truncate">
+                                                                ${st.lastScore !== null && st.lastScore !== undefined ? `آخر تسميع: ${st.lastScore} / 100` : 'آخر تسميع: لم يُسجّل'}
+                                                                ${latestAtt ? ` • آخر حضور: ${this.escapeHtml(latestAtt.status)}` : ''}
+                                                            </div>
+                                                        </div>
+                                                    </button>
+                                                    ${(!isParent && this.state.role === 'sheikh') ? `
+                                                        <button type="button" onclick="MishkatApp.deleteStudent('${st.id}')" class="px-2.5 py-1 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold hover:bg-red-100 shrink-0">حذف</button>
+                                                    ` : ''}
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                ` : `
+                                    <div class="text-center py-7 text-xs font-bold text-gray-500">لا توجد بيانات طالب متاحة حالياً.</div>
+                                `}
+                            </div>
+                        </section>
+                    `;
+                } else if (this.state.tab === 'attendance') {
+                    const today = new Date().toISOString().slice(0, 10);
+                    const statuses = ['حاضر', 'متأخر', 'غائب', 'غائب بعذر'];
+                    bodyHtml = `
+                        <section class="bg-white rounded-3xl p-4 border shadow-sm space-y-3 page-enter">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-sm font-extrabold text-gray-800">سجل الحضور اليومي (${today})</h2>
+                                <span class="text-xs font-bold text-gray-500">${students.length} طالب</span>
+                            </div>
+                            ${students.length ? `
+                                <div class="space-y-2.5">
+                                    ${students.map(st => {
+                                        const rec = (st.attendance || []).find(a => a.date === today);
+                                        const currentStatus = rec ? rec.status : '';
+                                        return `
+                                            <div class="p-3 rounded-2xl border bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                                <div class="flex items-center gap-2.5 min-w-0">
+                                                    ${this.renderStudentAvatar(st, 'w-10 h-10')}
+                                                    <div class="min-w-0">
+                                                        <div class="text-xs font-extrabold text-gray-900 truncate">${this.escapeHtml(st.name)}</div>
+                                                        <div class="text-[11px] text-gray-500">${this.escapeHtml(st.circle || 'بدون حلقة')}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="flex flex-wrap gap-1.5">
+                                                    ${statuses.map(status => {
+                                                        const active = currentStatus === status;
+                                                        return `<button type="button" onclick="MishkatApp.markAttendance('${st.id}', '${status}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition ${active ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-gray-700 hover:bg-gray-100'}">${status}</button>`;
+                                                    }).join('')}
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            ` : `<div class="text-center py-6 text-xs font-bold text-gray-500">أضف طلاباً أولاً لتسجيل الحضور.</div>`}
+                        </section>
+                    `;
+                } else if (this.state.tab === 'recite') {
+                    const selectedStudent = students.find(s => s.id === this.state.selectedReciteStudentId) || students[0] || null;
+                    if (selectedStudent && !this.state.selectedReciteStudentId) {
+                        this.state.selectedReciteStudentId = selectedStudent.id;
+                    }
+                    const q = this.state.quran || {};
+                    const { score: liveScore, count: liveCount } = this.calculateCurrentReciteScore();
+                    bodyHtml = `
+                        <section class="space-y-3.5 page-enter">
+                            <div class="bg-white rounded-3xl p-4 border shadow-sm space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex-1 min-w-[180px]">
+                                        <label class="block text-[11px] font-bold text-gray-500 mb-1">الطالب</label>
+                                        <select onchange="MishkatApp.state.selectedReciteStudentId = this.value; MishkatApp.saveToStorage();" class="w-full px-3 py-2 rounded-xl border bg-white text-xs font-extrabold">
+                                            ${students.length ? students.map(s => `<option value="${s.id}" ${selectedStudent && s.id === selectedStudent.id ? 'selected' : ''}>${this.escapeHtml(s.name)}</option>`).join('') : `<option value="">لا يوجد طلاب</option>`}
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center gap-2 pt-4">
+                                        <button type="button" onclick="MishkatApp.loadQuranPage((MishkatApp.state.quran.page || 1) - 1)" class="px-2.5 py-2 rounded-xl border bg-gray-50 text-xs font-extrabold hover:bg-gray-100">السابقة</button>
+                                        <label for="quranPageInput" class="text-xs font-extrabold text-gray-700">صفحة:</label>
+                                        <input id="quranPageInput" type="number" min="1" max="604" value="${q.page || 1}" onkeydown="if(event.key==='Enter'){ MishkatApp.loadQuranPage(this.value); }" onchange="MishkatApp.loadQuranPage(this.value)" placeholder="1 - 604" class="w-20 px-2.5 py-2 rounded-xl border bg-white text-center text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                                        <button type="button" onclick="MishkatApp.loadQuranPage((MishkatApp.state.quran.page || 1) + 1)" class="px-2.5 py-2 rounded-xl border bg-gray-50 text-xs font-extrabold hover:bg-gray-100">التالية</button>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${Object.entries(MISTAKE_TYPES).map(([key, info]) => {
+                                            const active = this.state.selectedMistakeType === key;
+                                            return `<button type="button" data-mistake-type-btn="${key}" aria-pressed="${active ? 'true' : 'false'}" onclick="MishkatApp.selectMistakeType('${key}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition ${active ? info.css + ' ring-2 ring-offset-1 ring-gray-900' : 'bg-white text-gray-700'}">${info.label}</button>`;
+                                        }).join('')}
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span id="reciteScoreSummary" class="text-xs font-extrabold text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded-xl">الدرجة: ${liveScore} / 100 (${liveCount} أخطاء)</span>
+                                        <button type="button" onclick="MishkatApp.clearReciteMistakes()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold text-gray-700 hover:bg-gray-50">مسح</button>
+                                        <button type="button" onclick="MishkatApp.saveRecitationSession()" class="px-3 py-1.5 rounded-xl text-white text-xs font-extrabold shadow" style="background-color: var(--primary-color)">حفظ التسميع</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-3xl p-5 border shadow-sm">
+                                <div class="text-center text-xs font-extrabold text-emerald-900 mb-3 pb-2 border-b">${this.escapeHtml(q.surahName || 'المصحف الشريف')}</div>
+                                ${q.loading ? `<div class="text-center py-8 text-xs font-bold text-gray-500">جاري تحميل صفحة المصحف...</div>` : ''}
+                                ${q.error ? `<div class="text-center py-8 text-xs font-bold text-red-700">${this.escapeHtml(q.error)}</div>` : ''}
+                                ${!q.loading && !q.error && Array.isArray(q.ayahs) && q.ayahs.length ? `
+                                    <div class="quran-font text-2xl text-gray-900 text-justify">
+                                        ${q.ayahs.map((ayah, aIdx) => {
+                                            const words = String(ayah.text || '').trim().split(/\s+/);
+                                            return words.map((w, wIdx) => {
+                                                const mKey = `${q.page || 1}_${aIdx}_${wIdx}`;
+                                                const rawType = this.state.reciteMistakes[mKey];
+                                                const mType = (rawType === 'taqdim' || rawType === 'takhir') ? 'taqdim_takhir' : rawType;
+                                                const mCss = mType && MISTAKE_TYPES[mType] ? MISTAKE_TYPES[mType].css : '';
+                                                return `<span data-mistake-key="${mKey}" onclick="MishkatApp.toggleWordMistake('${mKey}')" class="mistake-word ${mCss}">${this.escapeHtml(w)}</span>`;
+                                            }).join(' ') + ` <span class="text-amber-700 text-lg">﴿${ayah.numberInSurah}﴾</span> `;
+                                        }).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </section>
+                    `;
+                } else if (this.state.tab === 'reports') {
+                    const selectedStudent = students.find(s => s.id === this.state.selectedReportStudentId) || students[0] || null;
+                    const recitations = Array.isArray(selectedStudent?.recitations) ? selectedStudent.recitations : [];
+                    const attendanceList = Array.isArray(selectedStudent?.attendance) ? selectedStudent.attendance : [];
+                    bodyHtml = `
+                        <section class="bg-white rounded-3xl p-4 border shadow-sm space-y-4 page-enter">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-sm font-extrabold text-gray-800">تقارير الطلاب</h2>
+                                ${students.length ? `
+                                    <select onchange="MishkatApp.state.selectedReportStudentId = this.value; MishkatApp.render();" class="px-3 py-2 rounded-xl border bg-white text-xs font-extrabold">
+                                        ${students.map(s => `<option value="${s.id}" ${selectedStudent && s.id === selectedStudent.id ? 'selected' : ''}>${this.escapeHtml(s.name)} (${Number(s.points) || 0} نقطة)</option>`).join('')}
+                                    </select>
+                                ` : ''}
+                            </div>
+
+                            ${selectedStudent ? `
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        ${this.renderStudentAvatar(selectedStudent, 'w-12 h-12')}
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-extrabold text-gray-900 truncate">${this.escapeHtml(selectedStudent.name)}</div>
+                                            <div class="text-xs text-gray-600 truncate">${this.escapeHtml(selectedStudent.circle || 'بدون حلقة')} • الحفظ: ${this.escapeHtml(selectedStudent.hifz || 'غير محدد')}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-left shrink-0">
+                                        <div class="text-xs font-extrabold text-emerald-900">${Number(selectedStudent.points) || 0} نقطة</div>
+                                        <div class="text-[11px] text-gray-600">${selectedStudent.lastScore !== null && selectedStudent.lastScore !== undefined ? `آخر درجة: ${selectedStudent.lastScore}` : 'بانتظار التسميع'}</div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <h3 class="text-xs font-extrabold text-gray-800">سجل التسميعات</h3>
+                                    ${recitations.length ? recitations.map(r => `
+                                        <div class="p-3 rounded-2xl border bg-gray-50 flex items-center justify-between text-xs">
+                                            <span class="font-bold text-gray-800">${this.escapeHtml(r.date || '')} • صفحة ${r.page || '-'} (${this.escapeHtml(r.grade || '')})</span>
+                                            <span class="font-extrabold text-emerald-800">${r.score ?? '-'} / 100</span>
+                                        </div>
+                                    `).join('') : `<div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs font-bold text-amber-900 text-center">بداية موفقة! لم تُسجّل جلسات تسميع بعد، وبإذن الله سيكون هذا السجل عامراً بالإنجاز.</div>`}
+                                </div>
+
+                                <div class="space-y-2">
+                                    <h3 class="text-xs font-extrabold text-gray-800">سجل الحضور والغياب</h3>
+                                    ${attendanceList.length ? attendanceList.slice().reverse().map(a => `
+                                        <div class="p-2.5 rounded-2xl border bg-gray-50 flex items-center justify-between text-xs">
+                                            <span class="font-bold text-gray-700">${this.escapeHtml(a.date || '')}</span>
+                                            <span class="font-extrabold text-gray-900">${this.escapeHtml(a.status || '')}</span>
+                                        </div>
+                                    `).join('') : `<div class="text-xs text-gray-500 text-center py-3">لا يوجد سجل حضور مسجل بعد.</div>`}
+                                </div>
+                            ` : `<div class="text-center py-6 text-xs font-bold text-gray-500">لا يوجد طلاب لعرض تقريرهم.</div>`}
+                        </section>
+                    `;
+                } else if (this.state.tab === 'announcements') {
+                    bodyHtml = `
+                        <section class="space-y-3.5 page-enter">
+                            ${!isParent ? `
+                                <form onsubmit="MishkatApp.handleAddAnnouncement(event)" class="bg-white rounded-3xl p-4 border shadow-sm space-y-3">
+                                    <h2 class="text-sm font-extrabold text-gray-800">نشر إعلان جديد</h2>
+                                    <input type="text" id="announcementTitle" required placeholder="عنوان الإعلان" class="w-full px-3.5 py-2 rounded-xl border text-xs font-bold" />
+                                    <textarea id="announcementBody" rows="2" required placeholder="نص الإعلان..." class="w-full px-3.5 py-2 rounded-xl border text-xs font-bold"></textarea>
+                                    <div>
+                                        <input type="file" id="announcementPhotoInput" accept="image/*" onchange="MishkatApp.previewAnnouncementPhoto(this)" class="w-full text-xs text-gray-600 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:font-bold file:bg-amber-50 file:text-amber-900" />
+                                        <div id="announcementPhotoPreviewWrap" class="mt-2 hidden relative rounded-2xl overflow-hidden border">
+                                            <img id="announcementPhotoPreviewImg" src="" alt="" class="w-full h-56 sm:h-64 object-cover" />
+                                            <div id="announcementPhotoFileName" class="px-3 py-1.5 bg-gray-50 text-[11px] font-bold text-gray-600 truncate"></div>
+                                            <button type="button" onclick="MishkatApp.clearAnnouncementPhotoInput()" class="mt-1 mb-2 mr-2 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-[11px] font-bold">إزالة الصورة</button>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full py-2.5 rounded-2xl text-white text-xs font-extrabold shadow" style="background-color: var(--primary-color)">نشر الإعلان</button>
+                                </form>
+                            ` : ''}
+
+                            <div class="space-y-2.5">
+                                ${announcements.length ? announcements.map(an => `
+                                    <article class="bg-white rounded-3xl p-4 border shadow-sm space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <h3 class="text-sm font-extrabold text-gray-900">${this.escapeHtml(an.title)}</h3>
+                                            <span class="text-[11px] text-gray-400 font-bold">${this.escapeHtml(an.date || '')}</span>
+                                        </div>
+                                        <p class="text-xs text-gray-700 leading-relaxed">${this.escapeHtml(an.body)}</p>
+                                        ${an.photo ? `<div class="rounded-2xl overflow-hidden border"><img src="${this.escapeHtml(an.photo)}" alt="" class="w-full h-56 sm:h-64 object-cover" /></div>` : ''}
+                                    </article>
+                                `).join('') : `<div class="bg-white rounded-3xl p-6 border text-center text-xs font-bold text-gray-500">لا توجد إعلانات منشورة حالياً.</div>`}
+                            </div>
+                        </section>
+                    `;
+                }
+
+                appEl.innerHTML = `
+                    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 px-3 sm:px-4 py-2.5 shadow-sm" style="border-bottom-color: var(--accent-border);">
+                        <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="p-1 rounded-2xl border border-amber-300 bg-amber-50/60 shrink-0">
+                                    ${this.getLogoSVG('w-9 h-12 sm:w-10 sm:h-13')}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs sm:text-sm font-extrabold text-gray-900 truncate">${this.escapeHtml(mosqueTitle)}</div>
+                                    <div class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full border border-amber-300/70">${roleLabels[this.state.role] || 'مشكاة'}</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 max-w-full overflow-x-auto">
+                                ${!this.state.parentLocked ? `
+                                    <div role="group" aria-label="تبديل وضع الاستخدام" class="role-switcher inline-flex items-center p-0.5 sm:p-1 rounded-2xl gap-0.5 sm:gap-1 shrink-0">
+                                        <button type="button" onclick="MishkatApp.setRole('supervisor')" class="px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold border border-transparent transition whitespace-nowrap ${this.state.role === 'supervisor' ? 'role-chip-active' : 'text-gray-700 hover:bg-amber-100/70'}">مشرف</button>
+                                        <button type="button" onclick="MishkatApp.setRole('sheikh')" class="px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold border border-transparent transition whitespace-nowrap ${this.state.role === 'sheikh' ? 'role-chip-active' : 'text-gray-700 hover:bg-amber-100/70'}">شيخ</button>
+                                        <button type="button" onclick="MishkatApp.setRole('parent')" class="px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold border border-transparent transition whitespace-nowrap ${this.state.role === 'parent' ? 'role-chip-active' : 'text-gray-700 hover:bg-amber-100/70'}">ولي أمر</button>
+                                    </div>
+                                ` : ''}
+                                <button type="button" onclick="MishkatApp.openSettings()" class="px-2.5 sm:px-3 py-1.5 rounded-xl gold-pill text-[11px] sm:text-xs font-extrabold hover:brightness-95 transition whitespace-nowrap shrink-0">الإعدادات</button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main class="max-w-3xl w-full mx-auto px-3 sm:px-4 pt-4 flex-1">
+                        ${bodyHtml}
+                    </main>
+
+                    <nav aria-label="التنقل السفلي" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t-2 shadow-lg" style="border-top-color: var(--accent-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
+                        <div class="max-w-3xl mx-auto px-1.5 sm:px-2 py-1.5 flex items-center justify-around">
+                            ${navItems.map(item => {
+                                const active = this.state.tab === item.id;
+                                return `
+                                    <button type="button" data-nav-tab="${item.id}" class="flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition min-w-0 ${active ? 'nav-active bg-amber-100/90 border border-amber-300 shadow-xs' : 'hover:bg-amber-50/60'}">
+                                        ${this.getNavIcon(item.icon, 'w-5 h-5')}
+                                        <span class="text-[10px] sm:text-[11px] font-extrabold mt-0.5 truncate ${active ? 'text-amber-950' : 'text-gray-600'}">${item.label}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </nav>
+                `;
+            },
+
+            handleAddAnnouncement(e) {
+                e.preventDefault();
+                const title = (document.getElementById('announcementTitle')?.value || '').trim();
+                const body = (document.getElementById('announcementBody')?.value || '').trim();
+                if (!title || !body) return;
+                const photo = this._pendingAnnouncementPhotoDataUrl || '';
+                if (!Array.isArray(this.state.data.announcements)) this.state.data.announcements = [];
+                this.state.data.announcements.unshift({
+                    id: 'an_' + Date.now(),
+                    title,
+                    body,
+                    photo,
+                    date: new Date().toISOString().slice(0, 10)
+                });
+                this.saveToStorage();
+                this.clearAnnouncementPhotoInput();
+                e.target.reset();
+                this.render();
+                this.showToast('تم نشر الإعلان');
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            MishkatApp.init();
+        });
+        if (document.readyState === 'interactive' || document.readyState === 'complete') {
+            MishkatApp.init();
+        }
+    </script>
+</body>
+</html>
